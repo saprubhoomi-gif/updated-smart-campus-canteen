@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Campus Canteen System</title>
+
+<style>
+
+body{
+font-family:Arial;
+margin:0;
+background:#f4f4f4;
+}
+
+header{
+background:#2c3e50;
+color:white;
+padding:15px;
+text-align:center;
+}
+
+.container{
+padding:20px;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+gap:15px;
+}
+
+.card{
+background:white;
+padding:15px;
+border-radius:8px;
+box-shadow:0 0 5px rgba(0,0,0,0.2);
+}
+
+.badge{
+padding:3px 6px;
+border-radius:5px;
+color:white;
+font-size:12px;
+}
+
+.veg{background:green;}
+.nonveg{background:red;}
+.special{background:orange;}
+
+button{
+padding:6px 10px;
+margin-top:5px;
+cursor:pointer;
+}
+
+input,select{
+padding:6px;
+margin:5px;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+background:white;
+}
+
+th,td{
+padding:8px;
+border:1px solid #ccc;
+text-align:center;
+}
+
+.status-preparing{color:orange;}
+.status-ready{color:green;}
+
+.hidden{
+display:none;
+}
+
+.login-box{
+width:300px;
+margin:auto;
+margin-top:80px;
+background:white;
+padding:20px;
+border-radius:8px;
+box-shadow:0 0 10px rgba(0,0,0,0.2);
+text-align:center;
+}
+
+/* CART ICON */
+
+.cartIcon{
+position:fixed;
+bottom:20px;
+right:20px;
+background:#27ae60;
+color:white;
+font-size:26px;
+width:60px;
+height:60px;
+border-radius:50%;
+display:flex;
+align-items:center;
+justify-content:center;
+cursor:pointer;
+box-shadow:0 4px 10px rgba(0,0,0,0.3);
+}
+
+.cartPanel{
+position:fixed;
+right:20px;
+bottom:90px;
+width:300px;
+background:white;
+border-radius:10px;
+padding:15px;
+box-shadow:0 4px 15px rgba(0,0,0,0.3);
+max-height:400px;
+overflow:auto;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>smart Campus Canteen</h1>
+</header>
+
+<!-- LOGIN -->
+
+<div id="loginPage" class="login-box">
+
+<h2>Login</h2>
+
+<select id="loginRole">
+<option value="student">Student</option>
+<option value="admin">Admin</option>
+</select>
+
+<br>
+
+<input id="userid" placeholder="User ID">
+
+<br>
+
+<input id="password" type="password" placeholder="Password">
+
+<br>
+
+<button onclick="login()">Login</button>
+
+<p id="loginError" style="color:red"></p>
+
+</div>
+
+<div id="mainSystem" class="hidden">
+
+<div class="container">
+
+<!-- STUDENT VIEW -->
+
+<div id="studentView">
+
+<h2>Menu</h2>
+
+<input id="search" placeholder="Search item..." onkeyup="renderMenu()">
+
+<select id="categoryFilter" onchange="renderMenu()">
+<option value="">All Categories</option>
+<option value="Snacks">Snacks</option>
+<option value="Meals">Meals</option>
+<option value="Drinks">Drinks</option>
+</select>
+
+<select id="typeFilter" onchange="renderMenu()">
+<option value="">All</option>
+<option value="veg">Veg</option>
+<option value="nonveg">Non-Veg</option>
+</select>
+
+<div class="grid" id="menu"></div>
+
+<h2>My Orders</h2>
+
+<div id="orders"></div>
+
+</div>
+
+<!-- ADMIN VIEW -->
+
+<div id="adminView" class="hidden">
+
+<h2>Menu Management</h2>
+
+<input id="itemName" placeholder="Name">
+<input id="itemPrice" placeholder="Price">
+
+<select id="itemCategory">
+<option>Snacks</option>
+<option>Meals</option>
+<option>Drinks</option>
+</select>
+
+<select id="itemType">
+<option value="veg">Veg</option>
+<option value="nonveg">Non-Veg</option>
+</select>
+
+<button onclick="addMenuItem()">Add Item</button>
+
+<div id="adminMenu"></div>
+
+<h2>Live Orders</h2>
+<div id="adminOrders"></div>
+
+<h2>Sales Dashboard</h2>
+<div id="sales"></div>
+
+</div>
+
+</div>
+
+</div>
+
+<!-- CART ICON -->
+
+<div class="cartIcon" onclick="toggleCart()">
+🛒
+</div>
+
+<!-- CART PANEL -->
+
+<div id="cartPanel" class="cartPanel hidden">
+
+<h2>Cart</h2>
+
+<div id="cart"></div>
+
+<h3>Pickup Time</h3>
+
+<input type="time" id="pickupTime">
+
+<br><br>
+
+<button onclick="placeOrder()">Place Order</button>
+
+</div>
+
+<script>
+
+let role="student"
+
+/* LOGIN USERS */
+
+let users={
+student:{id:"student",pass:"123"},
+admin:{id:"admin",pass:"admin123"}
+}
+
+function login(){
+
+let id=document.getElementById("userid").value
+let pass=document.getElementById("password").value
+let selectedRole=document.getElementById("loginRole").value
+
+if(users[selectedRole].id===id && users[selectedRole].pass===pass){
+
+role=selectedRole
+
+document.getElementById("loginPage").classList.add("hidden")
+document.getElementById("mainSystem").classList.remove("hidden")
+
+if(role==="admin"){
+document.getElementById("studentView").classList.add("hidden")
+document.getElementById("adminView").classList.remove("hidden")
+}else{
+document.getElementById("studentView").classList.remove("hidden")
+document.getElementById("adminView").classList.add("hidden")
+}
+
+renderAll()
+
+}else{
+document.getElementById("loginError").innerText="Invalid Login"
+}
+
+}
+
+/* CART TOGGLE */
+
+function toggleCart(){
+document.getElementById("cartPanel").classList.toggle("hidden")
+}
+
+/* DATA */
+
+let menu=JSON.parse(localStorage.getItem("menu")) || [
+{id:1,name:"Veg Sandwich",price:40,category:"Snacks",type:"veg",special:true},
+{id:2,name:"Chicken Roll",price:80,category:"Snacks",type:"nonveg"},
+{id:3,name:"Veg Thali",price:120,category:"Meals",type:"veg"},
+{id:4,name:"Cold Coffee",price:60,category:"Drinks",type:"veg"}
+]
+
+let cart=JSON.parse(localStorage.getItem("cart")) || []
+let orders=JSON.parse(localStorage.getItem("orders")) || []
+
+function save(){
+localStorage.setItem("menu",JSON.stringify(menu))
+localStorage.setItem("cart",JSON.stringify(cart))
+localStorage.setItem("orders",JSON.stringify(orders))
+}
+
+/* MENU */
+
+function renderMenu(){
+
+let search=document.getElementById("search").value.toLowerCase()
+let cat=document.getElementById("categoryFilter").value
+let type=document.getElementById("typeFilter").value
+
+let filtered=menu.filter(i=>
+i.name.toLowerCase().includes(search) &&
+(!cat || i.category===cat) &&
+(!type || i.type===type)
+)
+
+let html=""
+
+filtered.forEach(item=>{
+html+=`
+<div class="card">
+<h3>${item.name}</h3>
+<p>₹${item.price}</p>
+<span class="badge ${item.type}">${item.type}</span>
+<br>
+<button onclick="addToCart(${item.id})">Add</button>
+</div>
+`
+})
+
+document.getElementById("menu").innerHTML=html
+
+}
+
+/* CART */
+
+function addToCart(id){
+
+let item=cart.find(i=>i.id===id)
+
+if(item){
+item.qty++
+}else{
+cart.push({id,qty:1})
+}
+
+save()
+renderCart()
+
+}
+
+function renderCart(){
+
+let html=""
+let total=0
+
+cart.forEach(c=>{
+
+let item=menu.find(i=>i.id===c.id)
+
+let sub=item.price*c.qty
+total+=sub
+
+html+=`
+<div>
+${item.name} x ${c.qty} = ₹${sub}
+<button onclick="updateQty(${c.id},1)">+</button>
+<button onclick="updateQty(${c.id},-1)">-</button>
+</div>
+`
+
+})
+
+html+=`<h3>Total: ₹${total}</h3>`
+
+document.getElementById("cart").innerHTML=html
+
+}
+
+function updateQty(id,change){
+
+let item=cart.find(i=>i.id===id)
+
+item.qty+=change
+
+if(item.qty<=0){
+cart=cart.filter(i=>i.id!==id)
+}
+
+save()
+renderCart()
+
+}
+
+/* ORDERS */
+
+function placeOrder(){
+
+if(cart.length===0) return alert("Cart empty")
+
+let pickup=document.getElementById("pickupTime").value
+
+let id="ORD"+Date.now()
+
+orders.push({
+id,
+items:JSON.parse(JSON.stringify(cart)),
+status:"Preparing",
+time:new Date().toISOString(),
+pickup
+})
+
+cart=[]
+
+save()
+renderAll()
+
+}
+
+function renderOrders(){
+
+let html=""
+
+orders.forEach(o=>{
+
+html+=`
+<div class="card">
+Order: ${o.id}<br>
+Pickup: ${o.pickup}<br>
+Status: ${o.status}
+</div>
+`
+
+})
+
+document.getElementById("orders").innerHTML=html
+
+}
+
+/* ADMIN */
+
+function addMenuItem(){
+
+let name=document.getElementById("itemName").value
+let price=parseFloat(document.getElementById("itemPrice").value)
+let cat=document.getElementById("itemCategory").value
+let type=document.getElementById("itemType").value
+
+menu.push({
+id:Date.now(),
+name,
+price,
+category:cat,
+type
+})
+
+save()
+renderAll()
+
+}
+
+function renderAdminMenu(){
+
+let html="<table><tr><th>Name</th><th>Price</th><th>Action</th></tr>"
+
+menu.forEach(m=>{
+html+=`
+<tr>
+<td>${m.name}</td>
+<td>${m.price}</td>
+<td><button onclick="deleteItem(${m.id})">Delete</button></td>
+</tr>
+`
+})
+
+html+="</table>"
+
+document.getElementById("adminMenu").innerHTML=html
+
+}
+
+function deleteItem(id){
+
+menu=menu.filter(i=>i.id!==id)
+
+save()
+renderAll()
+
+}
+
+function renderAdminOrders(){
+
+let html="<table><tr><th>ID</th><th>Status</th><th>Action</th></tr>"
+
+orders.forEach(o=>{
+
+html+=`
+<tr>
+<td>${o.id}</td>
+<td>${o.status}</td>
+<td>
+<button onclick="updateStatus('${o.id}','Preparing')">Preparing</button>
+<button onclick="updateStatus('${o.id}','Ready')">Ready</button>
+</td>
+</tr>
+`
+})
+
+html+="</table>"
+
+document.getElementById("adminOrders").innerHTML=html
+
+}
+
+function updateStatus(id,status){
+
+let order=orders.find(o=>o.id===id)
+
+order.status=status
+
+save()
+renderAll()
+
+}
+
+function renderSales(){
+
+let revenue=0
+
+orders.forEach(o=>{
+o.items.forEach(i=>{
+let item=menu.find(m=>m.id===i.id)
+if(item) revenue+=item.price*i.qty
+})
+})
+
+document.getElementById("sales").innerHTML=`
+<h3>Total Orders: ${orders.length}</h3>
+<h3>Total Revenue: ₹${revenue}</h3>
+`
+
+}
+
+function renderAll(){
+
+renderMenu()
+renderCart()
+renderOrders()
+renderAdminMenu()
+renderAdminOrders()
+renderSales()
+
+}
+
+</script>
+
+</body>
+</html>
